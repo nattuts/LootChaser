@@ -1,5 +1,7 @@
 package com.lootchaser.infraestructure.rest;
 
+import com.lootchaser.domain.DealCollectorPort;
+import com.lootchaser.domain.ExternalDeal;
 import com.lootchaser.domain.Game;
 import com.lootchaser.domain.GameRepository;
 import com.lootchaser.infraestructure.rest.dto.GameRequest;
@@ -13,6 +15,7 @@ import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
 import java.net.URI;
 import java.util.List;
+import java.util.Map;
 
 @Path("/games")
 @Produces(MediaType.APPLICATION_JSON)
@@ -22,6 +25,9 @@ public class GameResource {
 
     @Inject
     GameRepository gameRepository;
+
+    @Inject
+    DealCollectorPort dealCollectorPort;
 
     @GET
     @Operation(summary = "Listar jogos paginados com filtros por título e ID da loja")
@@ -40,6 +46,22 @@ public class GameResource {
     public Response getById(@PathParam("id") Long id) {
         return gameRepository.findById(id)
                 .map(game -> Response.ok(game).build())
+                .orElse(Response.status(Response.Status.NOT_FOUND).build());
+    }
+
+    @GET
+    @Path("/{id}/deals")
+    @Operation(summary = "Consultar ofertas externas em tempo real via microsserviço Go (com fallback)")
+    public Response getDeals(@PathParam("id") Long id) {
+        return gameRepository.findById(id)
+                .map(game -> {
+                    List<ExternalDeal> deals = dealCollectorPort.fetchDealsForTitle(game.title());
+                    return Response.ok(Map.of(
+                            "game", game,
+                            "externalDeals", deals,
+                            "collectorStatus", deals.isEmpty() ? "DEGRADED_OR_EMPTY" : "OK"
+                    )).build();
+                })
                 .orElse(Response.status(Response.Status.NOT_FOUND).build());
     }
 

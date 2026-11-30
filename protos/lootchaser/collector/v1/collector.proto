@@ -1,0 +1,39 @@
+syntax = "proto3";
+
+package lootchaser.collector.v1;
+
+option go_package = "github.com/nattuts/LootChaser/services/gen/lootchaser/collector/v1;collectorv1";
+option java_multiple_files = true;
+option java_package = "com.lootchaser.grpc.collector.v1";
+
+// Servico responsavel por consultar ofertas externas de jogos em lojas digitais.
+service CollectorService {
+  // Busca ofertas promocionais atuais para um titulo de jogo informado.
+  rpc FetchDeals(FetchDealsRequest) returns (FetchDealsResponse);
+}
+
+// Requisicao contendo os criterios de busca de ofertas.
+message FetchDealsRequest {
+  // Titulo do jogo a ser pesquisado nas lojas externas.
+  string game_title = 1;
+}
+
+// Resposta contendo a lista de ofertas encontradas para o jogo.
+message FetchDealsResponse {
+  // Lista de ofertas promocionais encontradas.
+  repeated Deal deals = 1;
+}
+
+// Representa uma oferta promocional coletada de uma loja externa.
+message Deal {
+  // Nome da loja onde a oferta foi encontrada (ex: Steam, Epic).
+  string store_name = 1;
+  // Titulo do jogo na loja externa.
+  string title = 2;
+  // Preco promocional atual do jogo.
+  double sale_price = 3;
+  // Percentual de desconto aplicado (0 a 100).
+  int32 discount_percent = 4;
+  // Link direto para a pagina da oferta.
+  string deal_url = 5;
+}

@@ -6,7 +6,7 @@ import io.quarkus.hibernate.orm.panache.PanacheQuery;
 import io.quarkus.panache.common.Page;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
-
+    
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
