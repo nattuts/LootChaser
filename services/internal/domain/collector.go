@@ -30,7 +30,7 @@ type StoreProvider interface {
 	SearchDeals(ctx context.Context, title string) ([]Deal, error)
 }
 
-// Service encapsula as regras de negocio da coleta de ofertas.
+// Service encapsula as regras de negocio da coleta e deduplicacao de ofertas.
 type Service struct {
 	provider StoreProvider
 }
@@ -40,7 +40,7 @@ func NewService(provider StoreProvider) *Service {
 	return &Service{provider: provider}
 }
 
-// FindDeals valida a entrada e consulta o provedor respeitando o prazo do contexto.
+// FindDeals valida a entrada, consulta o provedor respeitando o prazo e deduplica ofertas.
 func (s *Service) FindDeals(ctx context.Context, title string) ([]Deal, error) {
 	cleanTitle := strings.TrimSpace(title)
 	if cleanTitle == "" {
@@ -63,11 +63,40 @@ func (s *Service) FindDeals(ctx context.Context, title string) ([]Deal, error) {
 		return nil, fmt.Errorf("consulta cancelada ou expirada: %w", ErrStoreTimeout)
 	case res := <-ch:
 		if res.err != nil {
+			if errors.Is(res.err, context.DeadlineExceeded) || errors.Is(res.err, context.Canceled) {
+				return nil, fmt.Errorf("tempo limite na busca externa: %w", ErrStoreTimeout)
+			}
 			return nil, fmt.Errorf("falha ao buscar ofertas: %w", res.err)
 		}
-		if len(res.deals) == 0 {
+
+		deduped := deduplicateDeals(res.deals)
+		if len(deduped) == 0 {
 			return nil, fmt.Errorf("busca por %q: %w", cleanTitle, ErrNotFound)
 		}
-		return res.deals, nil
+		return deduped, nil
 	}
+}
+
+// deduplicateDeals remove ofertas repetidas da mesma loja e titulo, mantendo a de menor preco.
+func deduplicateDeals(deals []Deal) []Deal {
+	if len(deals) == 0 {
+		return nil
+	}
+
+	indexByKey := make(map[string]int, len(deals))
+	unique := make([]Deal, 0, len(deals))
+
+	for _, d := range deals {
+		key := strings.ToLower(strings.TrimSpace(d.StoreName)) + "|" + strings.ToLower(strings.TrimSpace(d.Title))
+		if idx, exists := indexByKey[key]; exists {
+			if d.SalePrice < unique[idx].SalePrice {
+				unique[idx] = d
+			}
+			continue
+		}
+		indexByKey[key] = len(unique)
+		unique = append(unique, d)
+	}
+
+	return unique
 }

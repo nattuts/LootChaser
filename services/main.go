@@ -1,52 +1,21 @@
 package main
 
 import (
-	"context"
-	"fmt"
 	"log"
 	"net"
-	"net/url"
 	"os"
 	"os/signal"
 	"syscall"
-	"time"
 
 	collectorv1 "github.com/nattuts/LootChaser/services/gen/lootchaser/collector/v1"
 	grpcadapter "github.com/nattuts/LootChaser/services/internal/adapter/grpc"
+	"github.com/nattuts/LootChaser/services/internal/adapter/steam"
 	"github.com/nattuts/LootChaser/services/internal/domain"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/health"
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
 	"google.golang.org/grpc/reflection"
 )
-
-type multiStoreProvider struct{}
-
-func (p *multiStoreProvider) SearchDeals(ctx context.Context, title string) ([]domain.Deal, error) {
-	select {
-	case <-time.After(30 * time.Millisecond):
-	case <-ctx.Done():
-		return nil, ctx.Err()
-	}
-
-	escaped := url.QueryEscape(title)
-	return []domain.Deal{
-		{
-			StoreName:       "Steam",
-			Title:           title,
-			SalePrice:       39.90,
-			DiscountPercent: 50,
-			DealURL:         fmt.Sprintf("https://store.steampowered.com/search/?term=%s", escaped),
-		},
-		{
-			StoreName:       "Epic Games",
-			Title:           title,
-			SalePrice:       44.90,
-			DiscountPercent: 40,
-			DealURL:         fmt.Sprintf("https://store.epicgames.com/pt-BR/browse?q=%s", escaped),
-		},
-	}, nil
-}
 
 func main() {
 	port := os.Getenv("GRPC_PORT")
@@ -61,7 +30,8 @@ func main() {
 
 	grpcServer := grpc.NewServer()
 
-	svc := domain.NewService(&multiStoreProvider{})
+	provider := steam.NewProvider()
+	svc := domain.NewService(provider)
 	collectorv1.RegisterCollectorServiceServer(grpcServer, grpcadapter.NewCollectorServer(svc))
 
 	healthServer := health.NewServer()

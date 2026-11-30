@@ -25,17 +25,24 @@ func (f *fakeProvider) SearchDeals(ctx context.Context, title string) ([]domain.
 	return f.deals, nil
 }
 
-func TestFindDeals_Success(t *testing.T) {
+func TestFindDeals_SuccessAndDeduplication(t *testing.T) {
 	svc := domain.NewService(&fakeProvider{
-		deals: []domain.Deal{{StoreName: "Steam", Title: "Hades", SalePrice: 29.99, DiscountPercent: 50, DealURL: "https://store.steampowered.com"}},
+		deals: []domain.Deal{
+			{StoreName: "Steam", Title: "Hades", SalePrice: 39.99, DiscountPercent: 40, DealURL: "https://store.steampowered.com/app/1145360"},
+			{StoreName: "steam", Title: " hades ", SalePrice: 29.99, DiscountPercent: 50, DealURL: "https://store.steampowered.com/app/1145360"},
+			{StoreName: "Epic Games", Title: "Hades", SalePrice: 34.90, DiscountPercent: 45, DealURL: "https://store.epicgames.com"},
+		},
 	})
 
 	deals, err := svc.FindDeals(context.Background(), "Hades")
 	if err != nil {
 		t.Fatalf("esperava nil, recebeu: %v", err)
 	}
-	if len(deals) != 1 || deals[0].StoreName != "Steam" {
-		t.Fatalf("resultado inesperado: %+v", deals)
+	if len(deals) != 2 {
+		t.Fatalf("esperava 2 ofertas deduplicadas, recebeu %d: %+v", len(deals), deals)
+	}
+	if deals[0].SalePrice != 29.99 {
+		t.Fatalf("esperava que mantivesse o menor preco (29.99), recebeu: %.2f", deals[0].SalePrice)
 	}
 }
 
