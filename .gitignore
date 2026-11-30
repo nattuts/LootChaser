@@ -1,5 +1,5 @@
-api/src/main/resources/application.properties
-
-docker-compose.yml
-
-**/target/
+target/
+.env
+*.log
+.DS_Store
+Thumbs.db
