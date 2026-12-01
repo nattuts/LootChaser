@@ -53,7 +53,7 @@ Sistema web para catalogação e monitoramento de preços e promoções de jogos
 
 1. Clone o repositório e configure as variáveis de ambiente:
 ```bash
-git clone [https://github.com/nattuts/LootChaser.git](https://github.com/nattuts/LootChaser.git)
+git clone https://github.com/nattuts/LootChaser.git
 cd LootChaser
 cp .env.example .env
 ```
@@ -87,9 +87,9 @@ docker compose ps
 
 1. **Cadastrar uma loja (`POST /stores`):**
 ```bash
-curl -s -X POST [https://lootchaser-api.onrender.com/stores](https://lootchaser-api.onrender.com/stores) \
+curl -s -X POST https://lootchaser-api.onrender.com/stores \
   -H "Content-Type: application/json" \
-  -d '{"name":"Steam","domain":"store.steampowered.com","baseUrl":"[https://store.steampowered.com](https://store.steampowered.com)"}'
+  -d '{"name":"Steam","domain":"store.steampowered.com","baseUrl": https://store.steampowered.com"}'
 ```
 Resposta esperada (`201 Created`):
 ```json
@@ -104,7 +104,7 @@ Resposta esperada (`201 Created`):
 
 2. **Cadastrar um jogo (`POST /games`):**
 ```bash
-curl -s -X POST [https://lootchaser-api.onrender.com/games](https://lootchaser-api.onrender.com/games) \
+curl -s -X POST https://lootchaser-api.onrender.com/games \
   -H "Content-Type: application/json" \
   -d '{"title":"Hades","genre":"Roguelike","basePrice":73.99,"storeId":1}'
 ```
@@ -122,7 +122,7 @@ Resposta esperada (`201 Created`):
 
 3. **Consultar ofertas externas do jogo (`GET /games/1/deals`):**
 ```bash
-curl -s [https://lootchaser-api.onrender.com/games/1/deals](https://lootchaser-api.onrender.com/games/1/deals)
+curl -s https://lootchaser-api.onrender.com/games/1/deals
 ```
 Resposta esperada (`200 OK` na nuvem sem o coletor Go, ou quando não há ofertas ativas no momento):
 ```json
